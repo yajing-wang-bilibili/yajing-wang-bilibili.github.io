@@ -568,7 +568,7 @@ const swirl=(x,y)=>{for(let i=0;i<10;i++){const a=i/10*TAU;push(x+Math.cos(a)*.0
 HOME.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{HOB[b.dataset.h]();b.classList.remove('play');void b.offsetWidth;b.classList.add('play')});
 const begin=(s,e)=>{if(started)return;const b=e.currentTarget.getBoundingClientRect();rc=[(b.x+b.width/2)/W,(b.y+b.height/2)/H];started=true;raTo=2.6;$('open').classList.add('gone');stock();$('open').inert=true;$('dots').classList.remove('wait');$('go').classList.remove('wait');setSound(s);if(s){puff(400,.3,2.2,{to:1600,a:.9,q:.6});setTimeout(()=>bell(293.66,.14,4),900)}setTimeout(()=>{for(let i=0;i<6;i++)drop(.2+i*.12,hor+.08,.6,3)},700)};
 $('b-snd').onclick=e=>begin(true,e);$('b-mute').onclick=e=>begin(false,e);$('snd').onclick=()=>setSound(!soundOn);
-const load=u=>new Promise((y,n)=>{const i=new Image;i.onload=()=>y(i);i.onerror=n;i.src=u}),blob=id=>'photos/'+encodeURIComponent(id)+'.jpg';let had='';
+const load=u=>new Promise((y,n)=>{const i=new Image;i.onload=()=>y(i);i.onerror=n;ywPhoto.load(u).then(v=>i.src=v,n)}),blob=id=>ywPhoto.at(id);let had='';
 /* what the owner has saved: a sentence, a portrait and up to four recent photos */
 async function front(d,own){$('line').textContent=d?.line||'';$('blank').hidden=!own||!!d?.line;const k=JSON.stringify([d?.portrait,d?.photos]);if(k===had)return;had=k;const[a,b]=await Promise.all([d?.portrait?load(blob(d.portrait)).catch(()=>null):null,Promise.all((d?.photos||[]).slice(0,4).map(i=>load(blob(i)).catch(()=>null)))]);if(k!==had)return;mePic=a;shots=b.filter(Boolean);if(!away){face();prints()}}
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden||away?ac.suspend():soundOn&&ac.resume()});
@@ -630,21 +630,23 @@ const call=async(a,o={})=>{const r=await fetch(API,{method:'POST',body:JSON.stri
 const boss=()=>log?.me?.role==='admin';
 const docs=c=>{const m=new Map((base?.[c]||[]).map(x=>[x.id,x.data]));for(const[p,j]of live){const[k,id]=p.split('/');if(k!==c)continue;let d=null;try{d=JSON.parse(j)}catch{}d?m.set(id,d):m.delete(id)}if(c==='invites'&&boss())m.set('kitchen',{url:API});return[...m].map(([id,d])=>({id,data:()=>d}))};
 const snap=c=>({docs:docs(c),metadata:{fromCache:false}}),emit=c=>subs.filter(s=>!c||s.c===c).forEach(s=>s.ok(snap(s.c)));
-/* uploaded photos live in a private Drive folder; a small helper in the browser fetches and keeps them */
-const helper=()=>API&&'serviceWorker'in navigator?navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.controller||new Promise(r=>{navigator.serviceWorker.addEventListener('controllerchange',r,{once:true});setTimeout(r,2500)})).catch(()=>{}):Promise.resolve();
-const start=()=>loaded||=(async()=>{const pics=live.some(x=>x[1].includes('"g_'))?helper():0;const r=await fetch('data.json');if(!r.ok)throw 0;base=await r.json();await pics;if(API)refresh().catch(()=>{});return base})();
+/* uploaded photos live in a private Drive folder; the page asks the script for each one when it comes into view, and keeps it on the device */
+const shown=new Map(),photo=id=>{if(!shown.has(id)){const p=(async()=>{const k='photos/'+id+'.jpg',box=await window.caches?.open('yw-photos').catch(()=>null);let b=await(await box?.match(k))?.blob();if(!b){const r=await call('photo',{id});if(!r.data)throw 0;const x=atob(r.data),u=new Uint8Array(x.length);for(let i=0;i<x.length;i++)u[i]=x.charCodeAt(i);b=new Blob([u],{type:'image/jpeg'});box?.put(k,new Response(b)).catch(()=>{})}return URL.createObjectURL(b)})();shown.set(id,p);p.then(u=>p.url=u,()=>shown.delete(id))}return shown.get(id)};
+window.ywPhoto={at:id=>shown.get(id)?.url||'photos/'+encodeURIComponent(id)+'.jpg',load:async u=>{const m=u.match(/photos\/(g_[\w-]+)\.jpg$/);return m&&API?photo(m[1]):u}};
+if(API)addEventListener('error',e=>{const t=e.target,m=t?.tagName==='IMG'&&!t.dataset.yw&&t.src.match(/photos\/(g_[\w-]+)\.jpg$/);if(m){t.dataset.yw=1;photo(m[1]).then(u=>t.src=u).catch(()=>{})}},true);
+const start=()=>loaded||=(async()=>{const r=await fetch('data.json');if(!r.ok)throw 0;base=await r.json();if(API)refresh().catch(()=>{});return base})();
 async function refresh(){const r=await call('load');if(r.err)throw r;if(log&&!r.me){put(KEY,null);location.reload();return}
  if(log&&JSON.stringify(log.me)!==JSON.stringify(r.me)){const role=log.me.role;log.me=r.me;put(KEY,log);if(role!==r.me.role)return location.reload()}
- extra=r;const pub=r.site.filter(x=>!x[0].startsWith('invites/')),was=JSON.stringify(live);if(pub.some(x=>x[1].includes('"g_')))await helper();live=r.site;put(LIVE,pub);if(JSON.stringify(live)!==was)emit();face();if($a('acct')?.open&&view==='home')home()}
+ extra=r;const pub=r.site.filter(x=>!x[0].startsWith('invites/')),was=JSON.stringify(live);live=r.site;put(LIVE,pub);if(JSON.stringify(live)!==was)emit();face();if($a('acct')?.open&&view==='home')home()}
 const save=async ops=>{const r=await call('save',{ops});if(r.err)throw{code:r.err==='login'?'session_expired':r.err==='long'?'too_long':r.err};for(const o of ops){live=live.filter(x=>x[0]!==o.path);live.push([o.path,o.data==null?'null':JSON.stringify(o.data)])}put(LIVE,live.filter(x=>!x[0].startsWith('invites/')));emit(ops[0].path.split('/')[0])};
 const nid=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const doc=p=>({set:d=>save([{path:p,data:d}]),delete:()=>save([{path:p,data:null}])});
 const db={doc,collection:c=>({doc:id=>doc(c+'/'+(id||nid())),onSnapshot(ok,no){start().then(()=>{subs.push({c,ok});ok(snap(c))},no)}})};
 const b64=async f=>{const u=new Uint8Array(await f.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
-const assets={upload:async f=>{const r=await call('upload',{data:await b64(f)});if(!r.id)throw{code:r.err};await helper();return r}};
+const assets={upload:async f=>{const r=await call('upload',{data:await b64(f)});if(!r.id)throw{code:r.err};return r}};
 const mcp={callTool:async(srv,tool,i)=>{const r=tool==='append_values'?await call('sheet',{tab:i.range.split('!')[0],rows:i.values}):tool==='get_values'?await call('sheet',{get:1}):await call('mail',{to:i.to[0],subject:i.subject,body:i.body,html:i.htmlBody});if(r.err)throw{code:r.err==='login'?'session_expired':'unavailable'};return{structuredContent:r}}};
 window.claude={use:async n=>n==='db'?db:!boss()?null:n==='user'?{canEdit:async()=>true}:n==='assets'?assets:n==='mcp'?mcp:null};
-if(!API)return;helper();
+if(!API)return;
 
 /* ---------- the login window and the account ---------- */
 const $a=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),COURSES=[['staple','Staple'],['main','Main dish'],['vegetable','Vegetable'],['drink','Drink']];
@@ -696,7 +698,7 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const today=()=>{const d=new Date();return[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 const day=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const span=t=>{const f=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric'});return !t.start?'':t.end&&t.end!==t.start?f.formatRange(day(t.start),day(t.end)):f.format(day(t.start))};
-const pic=id=>'photos/'+encodeURIComponent(id)+'.jpg';
+const pic=id=>ywPhoto.at(id);
 let db=null,assets=null,ask=null,edits=false,trips=[],cities=[],items=[],ready={},fail='',places=[],sel=null,kind='';
 
 /* ---------- lights: visited cities, from trips and from single cities ---------- */
