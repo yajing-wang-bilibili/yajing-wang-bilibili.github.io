@@ -171,7 +171,7 @@ html[data-page=travel] #h-view{width:100vw;height:100dvh;max-width:none;max-heig
 #veil.on .far{animation:tide 9s linear infinite}#veil.on .mid{animation:tide 6s linear infinite}#veil.on .by{animation:tide 4s linear infinite}#veil.on img{animation:rock 1.7s ease-in-out infinite alternate}
 @keyframes tide{to{transform:translateX(-480px)}}@keyframes rock{from{transform:translateY(2px) rotate(-2.6deg)}to{transform:translateY(-4px) rotate(2.4deg)}}
 
-#say{position:absolute;left:max(1.6vw,20px);top:24px;bottom:30px;width:330px;z-index:2;display:flex;flex-direction:column;gap:14px;pointer-events:none}#say>*{pointer-events:auto}#info:not(:empty),#tally{background:#f8efd5ee;border:1px solid #33210f;box-shadow:inset 0 0 0 3px #f8efd5,inset 0 0 0 4px #7a5a34;padding:14px 18px;margin:0 16px}#addbox{width:330px;height:262px;padding:74px 58px 0;background:url(cartouche.svg) center/100% 100% no-repeat;text-align:center;flex:none}#addbox h1{font:400 28px/1.05 var(--caps);margin-bottom:6px}#addbox label{font-style:italic;margin-bottom:5px;line-height:1.2}#addbox input{text-align:center;padding:6px;font-size:17px!important}#addbox .sug{left:50px;right:50px;top:206px}#info{overflow:auto}
+#say{position:absolute;left:max(1.6vw,20px);top:24px;bottom:30px;width:330px;z-index:2;display:flex;flex-direction:column;gap:14px;pointer-events:none}#say>*{pointer-events:auto}#info:not(:empty),#tally{background:#f8efd5ee;border:1px solid #33210f;box-shadow:inset 0 0 0 3px #f8efd5,inset 0 0 0 4px #7a5a34;padding:14px 18px;margin:0 16px}#addbox{width:330px;height:262px;padding:74px 58px 0;background:url(cartouche.svg) center/100% 100% no-repeat;text-align:center;flex:none}#addbox h1{font:400 28px/1.05 var(--caps);margin-bottom:6px}#addbox{display:grid;align-content:start;justify-items:center;gap:4px}#addbox [hidden]{display:none}#nx{font:400 37px/1.12 var(--script);color:#9a3320;margin:0;overflow-wrap:anywhere;text-wrap:balance}#nx.long{font-size:25px;line-height:1.08}#nx:empty{display:none}#addbox #nx-e{border:0;background:none;border-radius:0;min-height:30px;padding:2px 8px;font:italic 17px "IM Fell English",Georgia,serif;text-decoration:underline;text-underline-offset:3px;color:#33210f}#nx-f{display:grid;gap:7px;width:100%}#nx-f input{text-align:center;padding:6px;font-size:17px!important;width:100%}#nx-f div{display:flex;gap:6px;justify-content:center}#nx-f button{min-height:36px;padding:4px 13px;border-radius:0;font-size:16px}#info{overflow:auto}
 #tally{color:var(--pale)}
 #info h3{font-size:24px;color:var(--lamp)}#info p{color:var(--soft);margin:4px 0 10px}#info .hit{border-top:1px solid #7a5a34;padding:12px 0;max-width:46ch}#info .hit b{display:block;font-size:18px}#info .hit p{margin:2px 0 10px}#info .hit .memo{color:var(--pale);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}#info .hit img{height:92px;border-radius:4px;display:block;margin-bottom:10px;max-width:100%;object-fit:cover}
 #sky{position:absolute;inset:22px;overflow:hidden}#globe{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;display:block}#globe:active{cursor:grabbing}
@@ -189,8 +189,8 @@ html[data-page=travel] #bar{background:none;justify-content:center;border-bottom
 <main><div id="p-travel">
 <header id="top"><svg id="rhumb" viewBox="0 0 1440 820" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="neat"></div><div class="compass" aria-hidden="true"><img id="card" src="rose.svg" alt=""></div><img class="galleon" src="galleon.svg" alt="">
  <div id="say">
-  <p id="tally">Loading the lights…</p>
-  <div id="addbox" class="pick"><h1>My travels</h1><label for="city" hidden>Light up a city</label><input id="city" hidden autocomplete="off" role="combobox" aria-expanded="false" aria-controls="city-l" placeholder="Type a city you have visited"><div class="sug" id="city-l" role="listbox" hidden></div></div>
+  <p id="tally">Loading the map…</p>
+  <div id="addbox"><h1 id="nx-t">Upcoming travel</h1><p id="nx"></p><button id="nx-e" class="edit" hidden>Change</button><form id="nx-f" hidden><input id="nx-i" maxlength="44" aria-label="Upcoming travel" autocomplete="off"><div><button class="go">Save</button><button type="button" id="nx-no">Cancel</button></div></form></div>
   <div id="info" aria-live="polite"></div>
  </div>
  <div id="sky"><canvas id="globe" tabindex="0" role="application" aria-label="Globe with visited countries lit; visited cities appear when you zoom in. Drag or use the arrow keys to rotate, plus and minus to zoom."></canvas>
@@ -639,7 +639,7 @@ function collect(){
 const slug=p=>'city-'+(fold(p.name).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||[...p.name].map(c=>c.codePointAt().toString(16)).join('-'))+'-'+(p.cc||'xx').toLowerCase();
 function hud(){
  const been=lights.filter(l=>l.been),n=been.length,c=new Set(been.map(l=>nat(l.cc))).size;
- $('tally').textContent=fail||(!(ready.trips&&ready.cities)?'Loading the lights…':n?`${n} ${n>1?'cities':'city'} in ${c} ${c>1?'countries':'country'}. Zoom in or tap a glowing area to see the cities.`:edits?'No lights yet. Type a city below to switch on the first one.':'No lights yet.');$('tally').className=!fail&&ready.trips&&ready.cities?'sr':'';
+ $('tally').textContent=fail||(!(ready.trips&&ready.cities)?'Loading the map…':n?`${n} ${n>1?'cities':'city'} in ${c} ${c>1?'countries':'country'}. Zoom in or tap a glowing area to see the cities.`:edits?'No cities yet. Add a trip below and its cities will show on the globe.':'No lights yet.');$('tally').className=!fail&&ready.trips&&ready.cities?'sr':'';
  const box=$('info');box.textContent='';if(!sel)return;
  const h=document.createElement('h3'),p=document.createElement('p'),r=document.createElement('div');r.className='row';
  h.textContent=sel.name;p.textContent=[where(sel),sel.been?'':'planned'].filter(Boolean).join(', ');box.append(h,p,r);
@@ -807,8 +807,9 @@ function picker(inp,list,done,free){
  inp.oninput=find;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();take(hits[at])}else if(e.key==='Escape'&&hits.length){e.preventDefault();e.stopPropagation();hits=[];show()}else if(/^Arrow(Up|Down)/.test(e.key)&&hits.length){e.preventDefault();at=(at+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;show()}};
  list.onpointerdown=e=>e.preventDefault();list.onclick=e=>{const b=e.target.closest('button');if(b)take(hits[b.dataset.i])};inp.onblur=()=>setTimeout(()=>{hits=[];show()},150);loaded.then(()=>inp.value&&document.activeElement===inp&&find());
 }
-picker($('city'),$('city-l'),p=>{const old=lights.find(l=>l.k===key(p));fly(p.lng,p.lat,Math.max(view.z,cityZoom(p)));if(old?.been)return choose(old);
- sel={...p,k:key(p),trips:[],been:true};write(()=>db.collection('cities').add({...p,added:today()}))});
+/* the next journey, in the cartouche: anyone reads it, the owner changes it in place */
+let nextTrip='';const drawNext=()=>{$('nx').textContent=nextTrip;$('nx').className=nextTrip.length>22?'long':'';$('nx-t').textContent=nextTrip||edits?'Upcoming travel':'My travels';$('nx-e').textContent=nextTrip?'Change':'Write where you go next'},nextForm=on=>{$('nx-f').hidden=!on;$('nx').hidden=on;$('nx-e').hidden=on||!edits;if(on){$('nx-i').value=nextTrip;$('nx-i').focus()}};
+$('nx-e').onclick=()=>nextForm(true);$('nx-no').onclick=()=>{nextForm(false);$('nx-e').focus()};$('nx-f').onsubmit=async e=>{e.preventDefault();const t=$('nx-i').value.trim();if(await write(()=>db.doc('front/next').set({text:t}))){nextTrip=t;drawNext();nextForm(false);$('nx-e').focus()}};
 async function write(f){try{await f();return true}catch(e){const m=e?.code==='quota_exceeded'?'Storage is full. Delete some entries, then save again.':'That did not save. Check your connection and try again.';if($('dlg').open)$('err').textContent=m;else{$('tally').textContent=m;$('tally').className=''}return false}}
 
 /* ---------- trips ---------- */
@@ -1191,8 +1192,8 @@ const all=()=>{if(hold)return;collect();hud();drawTrips();drawShelf();drawCity()
  if(!db){clearTimeout(slow);fail='This page did not finish loading. Reload it to try again.';return all()}
  const sub=(n,put)=>db.collection(n).onSnapshot(s=>{put(s.docs.map(d=>({...d.data(),id:d.id})));if(s.docs.length||!s.metadata.fromCache){ready[n]=true;fail='';clearTimeout(slow)}all();
   if(first&&ready.trips&&ready.cities){first=false;const t=[...trips].sort((a,b)=>(b.start||'').localeCompare(a.start||''))[0];const p=t?.stops?.find(x=>typeof x.lat==='number')||cities[0];if(p)fly(p.lng,Math.min(p.lat,34),1,2200)}},()=>{clearTimeout(slow);fail='This page did not finish loading. Reload it to try again.';all()});
- sub('front',a=>{frontDoc=a.find(d=>d.id==='me')||null;favDoc=a.find(d=>d.id==='favs')||null;drawFront()});sub('trips',a=>trips=a);sub('cities',a=>cities=a);sub('journal',a=>entries=a);sub('meals',a=>meals=a);sub('menu',a=>card0=a.find(d=>d.id==='current')||null);sub('shelf',a=>{shelfRaw=a;reshelve()});
- edits=!!(await(await u)?.canEdit?.());if(edits)db.collection('invites').onSnapshot(s=>{const a=s.docs.map(d=>({...structuredClone(d.data()),id:d.id}));kitchen=a.find(d=>d.id==='kitchen')||kitchen;invites=a.filter(d=>d.id!=='kitchen');news()},()=>{});document.querySelectorAll('.edit').forEach(e=>e.hidden=!edits);drawFront();$('addbox').querySelectorAll('label,input').forEach(e=>e.hidden=!edits);all();
+ sub('front',a=>{frontDoc=a.find(d=>d.id==='me')||null;favDoc=a.find(d=>d.id==='favs')||null;nextTrip=String(a.find(d=>d.id==='next')?.text||'');drawNext();drawFront()});sub('trips',a=>trips=a);sub('cities',a=>cities=a);sub('journal',a=>entries=a);sub('meals',a=>meals=a);sub('menu',a=>card0=a.find(d=>d.id==='current')||null);sub('shelf',a=>{shelfRaw=a;reshelve()});
+ edits=!!(await(await u)?.canEdit?.());if(edits)db.collection('invites').onSnapshot(s=>{const a=s.docs.map(d=>({...structuredClone(d.data()),id:d.id}));kitchen=a.find(d=>d.id==='kitchen')||kitchen;invites=a.filter(d=>d.id!=='kitchen');news()},()=>{});document.querySelectorAll('.edit').forEach(e=>e.hidden=!edits);drawFront();drawNext();all();
  const hot=window.claude?.hot;hot?.snapshot?.(()=>{readForm();return{ed,q:$('t-q').value}});const back=d=>{if(d?.q){$('t-q').value=d.q;drawFound()}if(d?.ed&&edits)open(d.ed.k,null,d.ed)};hot?.ready?hot.ready(back):back(hot?.data);
 })();
 go();all();
